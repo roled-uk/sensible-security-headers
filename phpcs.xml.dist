@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<ruleset name="Sensible Security Headers">
+  <description>WordPress Coding Standards for Sensible Security Headers.</description>
+  <arg name="extensions" value="php"/>
+  <arg name="colors"/>
+  <arg value="sp"/>
+  <file>sensible-security-headers.php</file>
+  <file>src</file>
+  <file>uninstall.php</file>
+  <file>tests</file>
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+  <config name="minimum_supported_wp_version" value="6.4"/>
+  <rule ref="WordPress">
+    <!-- PSR-4 class filenames are required by the brief. -->
+    <exclude name="WordPress.Files.FileName"/>
+    <exclude name="Generic.Arrays.DisallowShortArraySyntax"/>
+  </rule>
+  <rule ref="WordPress.WP.I18n">
+    <properties>
+      <property name="text_domain" type="array">
+        <element value="sensible-security-headers"/>
+      </property>
+    </properties>
+  </rule>
+  <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+    <properties>
+      <property name="prefixes" type="array">
+        <element value="sensible_security_headers"/>
+        <element value="SensibleSecurityHeaders"/>
+      </property>
+    </properties>
+  </rule>
+  <rule ref="WordPress.NamingConventions.ValidFunctionName">
+    <exclude-pattern>*/tests/*</exclude-pattern>
+  </rule>
+</ruleset>

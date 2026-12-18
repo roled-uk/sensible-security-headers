@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a problem with security headers or plugin settings.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report vulnerabilities through the Security tab, not here.
+        Remove credentials, personal data and private site details. Use example.com in examples.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Plugin, WordPress and PHP versions, and relevant server details.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the settings and steps needed to reproduce the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: Which header, setting or Site Health result should be different?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include sanitised response headers or messages, if available.
+    validations:
+      required: true

@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: WordPress Coding Standards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: composer lint
+
+  syntax:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.4']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Check all plugin PHP files
+        run: find . -type f -name '*.php' -not -path './vendor/*' -not -path './.git/*' -print0 | xargs -0 -n 1 php -l
+
+  test:
+    name: PHP ${{ matrix.php }} unit tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.1', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: composer test
+
+  e2e:
+    name: WordPress response headers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Start WordPress without Composer
+        run: npx --yes @wordpress/env start
+      - name: Check front end and login defaults over HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in / /wp-login.php; do
+            headers=$(curl --fail --silent --show-error --head "http://localhost:8888${path}")
+            grep -i '^X-Content-Type-Options: nosniff' <<< "$headers"
+            grep -i '^Referrer-Policy: strict-origin-when-cross-origin' <<< "$headers"
+            grep -i '^X-Frame-Options: SAMEORIGIN' <<< "$headers"
+            if grep -i '^Strict-Transport-Security:' <<< "$headers"; then
+              echo 'HSTS must not be sent over HTTP.'
+              exit 1
+            fi
+          done
+      - name: Enable report-only CSP and check both responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes @wordpress/env run cli wp option update sensible_security_headers_settings "{\"csp_mode\":\"report-only\",\"csp_policy\":\"default-src 'self'\"}" --format=json
+          for path in / /wp-login.php; do
+            headers=$(curl --fail --silent --show-error --head "http://localhost:8888${path}")
+            grep -i "^Content-Security-Policy-Report-Only: default-src 'self'" <<< "$headers"
+          done
+      - name: Stop WordPress
+        if: always()
+        run: npx --yes @wordpress/env stop
