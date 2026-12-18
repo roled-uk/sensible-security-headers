@@ -18,3 +18,7 @@ updates:
       composer:
         patterns:
           - '*'
+    ignore:
+      # PHPUnit 10+ needs PHP 8.1+, but the plugin is tested from PHP 7.4.
+      - dependency-name: phpunit/phpunit
+        update-types: ['version-update:semver-major']
